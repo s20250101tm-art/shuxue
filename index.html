@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>高中数学 · 函数 · StudyMate 离线页面</title>
+<meta name="generator" content="StudyMate 导出（阅读端本体，离线）">
+<style>
+  /* 阅读端本体把自己的样式整份注入 <style>；这里只管画布与「起不来」时的兜底外观。 */
+  html, body { margin: 0; height: 100%; }
+  body { background: #f6f7f9; color: #1b1f27; font: 13px/1.65 system-ui, -apple-system, "Segoe UI", "Noto Sans SC", sans-serif; }
+  #studymate-export { height: 100vh; }
+  #studymate-export > * { height: 100%; }
+  .smb-export-error { max-width: 46em; margin: 12vh auto; padding: 16px 18px; border: 1px solid #e6e8ee;
+    border-radius: 10px; background: #fff; line-height: 1.7; }
+
+  /* 横屏窄画布适配：三栏并排太挤时，收窄左右栏，把宽度让给正文 */
+  @media (max-width: 1024px) {
+    .smb-left { max-width: 200px !important; }
+    .smb-right, .smb-rightbar-host { max-width: 280px !important; }
+  }
+
+  /* ── 深色模式 ───────────────────────────────────────── */
+  body[data-ds-dark-theme] {
+    color-scheme: dark;
+    background: #131519; color: #e6e9ef;
+    --dsw-alias-bg-base: #131519;
+    --dsw-alias-bg-layer-1: #1b1e24;
+    --dsw-alias-bg-layer-2: #23272e;
+    --dsw-alias-bg-layer-3: #2a2f37;
+    --dsw-alias-border-l1: #2b3038;
+    --dsw-alias-border-l2: #3a404a;
+    --dsw-alias-border-l3: #4a515c;
+    --dsw-alias-border-l4: #5a626e;
+    --dsw-alias-label-primary: #e6e9ef;
+    --dsw-alias-label-secondary: #aab2bf;
+    --dsw-alias-label-tertiary: #8a93a3;
+    --dsw-alias-label-caption: #767e8c;
+    --dsw-alias-label-primary-inverted: #10131a;
+    --dsw-alias-brand-primary: #4d82ea;
+    --dsw-alias-link: #4d82ea;
+    --dsw-alias-state-success-primary: #3aa55e;
+    --dsw-alias-state-warn-primary: #d0a02c;
+    --dsw-alias-state-error-primary: #e05b50;
+    --dsw-alias-state-business-primary: #7182e8;
+    --dsw-alias-state-idle-primary: #8a93a3;
+    --dsw-alias-interactive-bg-hover: rgba(255,255,255,.06);
+    --dsw-alias-scrollbar-bg-l1: rgba(255,255,255,.22);
+    --dsw-alias-markdown-inline-code: rgba(255,255,255,.08);
+    --dsw-alias-markdown-tag: rgba(255,255,255,.06);
+    --dsw-alias-markdown-code-segment-selected: rgba(255,255,255,.08);
+  }
+
+  /* 深色模式切换按钮 */
+  #smb-dark-toggle {
+    position: fixed; right: 14px; bottom: 14px; z-index: 99999;
+    width: 38px; height: 38px; border-radius: 50%;
+    border: 1px solid var(--dsw-alias-border-l2, #d5d9e2);
+    background: var(--dsw-alias-bg-layer-1, #fff);
+    color: var(--dsw-alias-label-primary, #1b1f27);
+    font-size: 17px; line-height: 1; cursor: pointer;
+    display: grid; place-items: center;
+    box-shadow: 0 1px 8px rgba(0,0,0,.18);
+  }
+</style>
+</head>
+<body>
+<div id="studymate-export" title="StudyMate 离线导出 · 高中数学 · 函数 · 2026-12-06"></div>
+<noscript>
+  <div class="smb-export-error">这个页面和 DSH 里的阅读端是同一份渲染代码，所以它需要脚本才能画出来。
+  在浏览器里允许这个页面运行脚本即可（它不联网：数据、样式、图都在这个目录里）。</div>
+</noscript>
+<button id="smb-dark-toggle" title="切换深色/浅色模式" aria-label="切换深色/浅色模式">🌙</button>
+<script>
+(function () {
+  var KEY = 'studymate.dark.v1';
+  var btn = document.getElementById('smb-dark-toggle');
+  function apply(dark) {
+    document.body.toggleAttribute('data-ds-dark-theme', dark);
+    if (btn) btn.textContent = dark ? '☀️' : '🌙';
+  }
+  var saved = null;
+  try { saved = localStorage.getItem(KEY); } catch (e) {}
+  apply(saved === '1');
+  if (btn) btn.addEventListener('click', function () {
+    var dark = !document.body.hasAttribute('data-ds-dark-theme');
+    apply(dark);
+    try { localStorage.setItem(KEY, dark ? '1' : '0'); } catch (e) {}
+  });
+})();
+</script>
+<script src="data.js"></script>
+<script src="host.js"></script>
+<script src="vendor/scheduler.production.js"></script>
+<script src="vendor/react.production.js"></script>
+<script src="vendor/react-dom.production.js"></script>
+<script src="vendor/react-dom-client.production.js"></script>
+<script src="vendor/katex.production.js"></script>
+<script src="studymate-client.js"></script>
+<script src="state.js"></script>
+<script>
+/* 恢复上次进度：把服务端落盘的 localStorage 键写回，赶在阅读端挂载之前 */
+(function () {
+  var st = window.__SAVED_STATE;
+  if (st && typeof st === 'object') {
+    try { for (var k in st) localStorage.setItem(k, st[k]); } catch (e) {}
+  }
+})();
+</script>
+<script src="boot.js"></script>
+<script>
+/* 定时 + 离开时，把 localStorage 全量存到服务端（落盘到手机文件） */
+(function () {
+  function collect() {
+    var o = {};
+    try {
+      for (var i = 0; i < localStorage.length; i++) {
+        var k = localStorage.key(i);
+        if (k) o[k] = localStorage.getItem(k);
+      }
+    } catch (e) {}
+    return o;
+  }
+  function save() {
+    try {
+      fetch('/api/state', { method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(collect()), keepalive: true });
+    } catch (e) {}
+  }
+  setInterval(save, 5000);
+  window.addEventListener('beforeunload', save);
+  window.addEventListener('pagehide', save);
+  document.addEventListener('visibilitychange', function () { if (document.hidden) save(); });
+})();
+</script>
+<script src="enhance.js"></script>
+</body>
+</html>
