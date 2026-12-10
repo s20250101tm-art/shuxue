@@ -149,7 +149,92 @@
   }
 
   /* ================================================================
-   * 二、内容区分页
+   * 二、学习状态 + 跨设备同步
+   * ================================================================ */
+  var STATUS_KEY = 'studymate.status.v1';
+  function loadStatus() { try { return JSON.parse(localStorage.getItem(STATUS_KEY) || '{}'); } catch (e) { return {}; } }
+  function saveStatus(m) { try { localStorage.setItem(STATUS_KEY, JSON.stringify(m)); } catch (e) {} }
+  function nodeByNumber(num) {
+    var root = window.__STUDYMATE_EXPORT__;
+    var nodes = root && root.library && root.library.subjects && root.library.subjects[0] && root.library.subjects[0].nodes;
+    if (!nodes) return null;
+    for (var i = 0; i < nodes.length; i++) if (nodes[i].number === num) return nodes[i];
+    return null;
+  }
+  function updateHeaderStatus(s) {
+    var head = document.querySelector('.smb-center__head');
+    if (!head) return;
+    var chip = head.querySelector('.smb-chip--未开始, .smb-chip--学习中, .smb-chip--已学完');
+    if (chip) {
+      chip.classList.remove('smb-chip--未开始', 'smb-chip--学习中', 'smb-chip--已学完');
+      chip.classList.add('smb-chip--' + s);
+      chip.textContent = s;
+    }
+  }
+  function markStatus(num, s) {
+    if (!num) return;
+    var order = { '未开始': 0, '学习中': 1, '已学完': 2 };
+    var m = loadStatus();
+    var cur = m[num] || '未开始';
+    if ((order[s] || 0) > (order[cur] || 0)) {
+      m[num] = s;
+      saveStatus(m);
+      var node = nodeByNumber(num);
+      if (node) node.raw_status = s;
+      if (s === '已学完' || s === '学习中') updateHeaderStatus(s);
+    }
+  }
+  var lastSeenLesson = '';
+  function trackLessonOpen() {
+    var id = lessonId();
+    if (id && id !== lastSeenLesson) {
+      lastSeenLesson = id;
+      markStatus(id, '学习中');
+    }
+  }
+
+  function exportProgress() {
+    var o = {};
+    try {
+      for (var i = 0; i < localStorage.length; i++) { var k = localStorage.key(i); if (k) o[k] = localStorage.getItem(k); }
+    } catch (e) {}
+    var blob = new Blob([JSON.stringify(o)], { type: 'application/json' });
+    var a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = 'study-progress-' + new Date().toISOString().slice(0, 10) + '.json';
+    document.body.appendChild(a); a.click(); document.body.removeChild(a);
+  }
+  function importProgressFile(file) {
+    var fr = new FileReader();
+    fr.onload = function () {
+      try {
+        var o = JSON.parse(fr.result);
+        var n = 0;
+        for (var k in o) { localStorage.setItem(k, o[k]); n++; }
+        alert('导入成功（' + n + ' 项），页面将刷新');
+        location.reload();
+      } catch (e) { alert('导入失败：文件不是有效的进度文件'); }
+    };
+    fr.readAsText(file);
+  }
+  function buildSyncButtons() {
+    var wrap = document.createElement('div');
+    wrap.id = 'smb-sync';
+    wrap.innerHTML = '<button id="smb-sync-out" title="导出进度到文件">⬇导出</button>' +
+                     '<button id="smb-sync-in" title="从文件导入进度">⬆导入</button>' +
+                     '<input id="smb-sync-file" type="file" accept="application/json,.json,text/plain" style="display:none">';
+    document.body.appendChild(wrap);
+    wrap.querySelector('#smb-sync-out').onclick = exportProgress;
+    wrap.querySelector('#smb-sync-in').onclick = function () { wrap.querySelector('#smb-sync-file').click(); };
+    wrap.querySelector('#smb-sync-file').onchange = function (e) {
+      var f = e.target.files && e.target.files[0];
+      if (f) importProgressFile(f);
+      e.target.value = '';
+    };
+  }
+
+  /* ================================================================
+   * 三、内容区分页
    * ================================================================ */
   var PAGE_KEY = 'studymate.page.v1';
   var pag = { started: false, active: false, pages: [], always: [], parent: null,
@@ -245,10 +330,12 @@
     bar.innerHTML = '<button class="smb-pg-prev" title="上一页">‹</button>' +
                     '<div class="smb-pg-nums"></div>' +
                     '<span class="smb-pg-name"></span>' +
-                    '<button class="smb-pg-next" title="下一页">›</button>';
+                    '<button class="smb-pg-next" title="下一页">›</button>' +
+                    '<button class="smb-pg-done" title="标记本课为已学完">✓</button>';
     document.body.appendChild(bar);
     bar.querySelector('.smb-pg-prev').onclick = function () { goPage(pag.cur - 1, -1); };
     bar.querySelector('.smb-pg-next').onclick = function () { goPage(pag.cur + 1, 1); };
+    bar.querySelector('.smb-pg-done').onclick = function () { markStatus(pag.lessonId, '已学完'); };
     bar.querySelector('.smb-pg-nums').addEventListener('click', function (e) {
       var b = e.target.closest('.smb-pg-num');
       if (!b) return;
@@ -292,6 +379,7 @@
     var d = dir || (n > pag.cur ? 1 : -1);
     pag.cur = n;
     applyPage(d);
+    if (pag.cur === pag.pages.length - 1) markStatus(pag.lessonId, '已学完');
   }
 
   function applyPage(dir) {
@@ -430,7 +518,10 @@
       /* 分页态的正文容器 */
       '.smb-paginated { padding-bottom: 64px !important; }',
       '@keyframes smbPageIn { from { opacity: 0; transform: translateX(calc(var(--smb-pdir, 1) * 26px)); } to { opacity: 1; transform: none; } }',
-      '.smb-page-anim { animation: smbPageIn .26s ease; }'
+      '.smb-page-anim { animation: smbPageIn .26s ease; }',
+      '#smb-pager .smb-pg-done { border-color: var(--dsw-alias-state-success-primary, #1a7f43); color: var(--dsw-alias-state-success-primary, #1a7f43); font-weight: 700; }',
+      '#smb-sync { position: fixed; left: 14px; bottom: 14px; z-index: 99997; display: flex; flex-direction: column; gap: 6px; }',
+      '#smb-sync button { border: 1px solid var(--dsw-alias-border-l2, #d5d9e2); background: var(--dsw-alias-bg-layer-1, #fff); color: var(--dsw-alias-label-primary, #1b1f27); border-radius: 8px; padding: 5px 9px; font-size: 12px; cursor: pointer; box-shadow: 0 1px 6px rgba(0,0,0,.14); }'
     ].join('\n');
     var st = document.createElement('style');
     st.textContent = css;
@@ -443,16 +534,18 @@
   function boot() {
     injectStyle();
     buildMistakesButton();
+    buildSyncButtons();
     var mo = new MutationObserver(function () {
       scanMistakes();
+      trackLessonOpen();
       if (pag.started) queueTick();
     });
     mo.observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['data-state'] });
     window.addEventListener('resize', function () { if (pag.started) positionBar(); });
     document.addEventListener('click', chipIntercept, true);
     /* 等阅读端渲染 + 续读位置恢复完，再接管成分页（此时按当前滚动位置定起始页） */
-    setTimeout(function () { pag.started = true; queueTick(); }, 900);
-    setInterval(function () { scanMistakes(); if (pag.started) queueTick(); }, 1200);
+    setTimeout(function () { pag.started = true; trackLessonOpen(); queueTick(); }, 900);
+    setInterval(function () { scanMistakes(); trackLessonOpen(); if (pag.started) queueTick(); }, 1200);
   }
 
   if (document.readyState === 'loading') {

@@ -107,6 +107,21 @@
   }
 })();
 </script>
+<script>
+/* 状态动态化：用本地学习状态改写导出数据里的「未开始/学习中/已学完」 */
+(function () {
+  var statusMap = {};
+  try { statusMap = JSON.parse(localStorage.getItem('studymate.status.v1') || '{}'); } catch (e) {}
+  var root = window.__STUDYMATE_EXPORT__;
+  var nodes = root && root.library && root.library.subjects && root.library.subjects[0] && root.library.subjects[0].nodes;
+  if (nodes) {
+    nodes.forEach(function (n) {
+      var s = n && n.number ? statusMap[n.number] : null;
+      if (s === '学习中' || s === '已学完') n.raw_status = s;
+    });
+  }
+})();
+</script>
 <script src="boot.js"></script>
 <script>
 /* 定时 + 离开时，把 localStorage 全量存到服务端（落盘到手机文件） */
