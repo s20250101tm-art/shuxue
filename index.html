@@ -97,13 +97,25 @@
 <script src="vendor/react-dom-client.production.js"></script>
 <script src="vendor/katex.production.js"></script>
 <script src="studymate-client.js"></script>
-<script src="state.js"></script>
+<script src="sync.js"></script>
 <script>
-/* 恢复上次进度：把服务端落盘的 localStorage 键写回，赶在阅读端挂载之前 */
+/* 恢复上次进度：从云端 JSONBin 拉进度（同步 XHR，赶在阅读端挂载前完成） */
 (function () {
-  var st = window.__SAVED_STATE;
-  if (st && typeof st === 'object') {
-    try { for (var k in st) localStorage.setItem(k, st[k]); } catch (e) {}
+  var cfg = window.__SYNC_CONFIG;
+  if (cfg && cfg.bin && cfg.key) {
+    try {
+      var xhr = new XMLHttpRequest();
+      xhr.open('GET', 'https://api.jsonbin.io/v3/b/' + cfg.bin + '/latest', false);
+      xhr.setRequestHeader('X-Master-Key', cfg.key);
+      xhr.send();
+      if (xhr.status === 200) {
+        var d = JSON.parse(xhr.responseText);
+        var rec = d && d.record;
+        if (rec && typeof rec === 'object') {
+          for (var k in rec) { try { localStorage.setItem(k, rec[k]); } catch (e) {} }
+        }
+      }
+    } catch (e) {}
   }
 })();
 </script>
@@ -138,8 +150,12 @@
   }
   function save() {
     try {
-      fetch('/api/state', { method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(collect()), keepalive: true });
+      var cfg = window.__SYNC_CONFIG;
+      if (cfg && cfg.bin && cfg.key) {
+        fetch('https://api.jsonbin.io/v3/b/' + cfg.bin, { method: 'PUT',
+          headers: { 'Content-Type': 'application/json', 'X-Master-Key': cfg.key },
+          body: JSON.stringify(collect()), keepalive: true });
+      }
     } catch (e) {}
   }
   setInterval(save, 5000);
